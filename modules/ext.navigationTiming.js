@@ -533,13 +533,7 @@
 	 */
 	function onMwLoadEnd() {
 		var deferred = $.Deferred();
-		var modules = window.RLPAGEMODULES;
-
-		if ( !modules ) {
-			// Fallback for parser cache from 1.32.0-wmf.20 and earlier
-			mw.log.warn( 'Fallback RLPAGEMODULES' );
-			modules = mw.loader.getModuleNames().filter( ( module ) => mw.loader.getState( module ) === 'loading' );
-		}
+		var modules = window.RLPAGEMODULES || [];
 
 		// Wait for them to complete loading (regardless of failures). First, try a single
 		// mw.loader.using() call. That's efficient, but has the drawback of being rejected
