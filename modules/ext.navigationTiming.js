@@ -535,37 +535,37 @@
 		var deferred = $.Deferred();
 		var modules = window.RLPAGEMODULES || [];
 
-		// Wait for them to complete loading (regardless of failures). First, try a single
-		// mw.loader.using() call. That's efficient, but has the drawback of being rejected
-		// upon first failure. Fall back to tracking each module separately. We usually avoid
-		// that because of high overhead for that internally to mw.loader.
-		mw.loader.using( modules ).done( () => {
-			// Use done() and fail() instead of then() because then() is async.
-			// setMwLoadEnd() should happen in the same tick as when the modules
-			// become ready. Using then() would execute it after jQuery's setTimeout,
-			// which could skew the metric by a lot as it would be delayed until:
-			// - after the current mw.loader#doPropagate batch and execution of other
-			//   lazy-loaded modules that may now be unblocked.
-			// - after any other promise callbacks queued so far.
-			// - after the >4ms clamping of setTimeout.
-			// - after other timers queued so far with a low timeout.
-			// - after whatever other non-js tasks the browser decides to do before
-			//   its attention back to the JS event loop.
-			setMwLoadEnd();
-			deferred.resolve();
-		} ).fail( () => {
-			var count = modules.length;
-			function decrement() {
-				count--;
-				if ( count === 0 ) {
+		// Call setMwLoadEnd as soon as page modules have completed executing (ignoring failures).
+		//
+		// Try a single mw.loader.using() first to avoid mw.loader repeatedly recursing deps.
+		// This rejects on first failure, so we fallback to tracking each module separately.
+		//
+		// We use done()/fail() instead of catch()+then(), because the latter is async and thus
+		// incorrectly delay the `mediaWikiLoadEnd` metric. Specifically, it would be:
+		// - after the current mw.loader#doPropagate batch and other lazy-loaded modules execute.
+		// - after any other promise callbacks queued so far.
+		// - after any other low-timeout setTimeout callbacks queued so far.
+		// - after the >4ms clamping of setTimeout (mw.loader.using uses jQuery.Deferred,
+		//   which uses setTimeout).
+		// - after any non-JS tasks the browser decides to run before resuming the JS event loop.
+		//
+		// eslint-disable-next-line no-jquery/no-done-fail
+		mw.loader.using( modules )
+			.done( () => {
+				setMwLoadEnd();
+				deferred.resolve();
+			} )
+			.fail( () => {
+				// TODO: Simplify after ES2020:
+				// `Promise.allSettled( modules.map( ( name ) => mw.loader.using( name ) ) )`
+				Promise.all(
+					modules.map( ( name ) => Promise.resolve( mw.loader.using( name ) )
+						.catch( () => null ) )
+				).then( () => {
 					setMwLoadEnd();
 					deferred.resolve();
-				}
-			}
-			for ( var i = 0; i < modules.length; i++ ) {
-				mw.loader.using( modules[ i ] ).always( decrement );
-			}
-		} );
+				} );
+			} );
 		return deferred;
 	}
 
