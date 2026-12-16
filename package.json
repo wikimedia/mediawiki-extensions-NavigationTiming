@@ -3,11 +3,12 @@
 	"private": true,
 	"scripts": {
 		"test": "npm run test:eslint && npm run test:banana",
-		"test:eslint": "eslint --ext .js,.json --cache .",
+		"test:eslint": "eslint --cache .",
 		"test:banana": "banana-checker i18n/"
 	},
 	"devDependencies": {
-		"eslint-config-wikimedia": "0.32.6",
+		"eslint": "9.39.5",
+		"eslint-config-wikimedia": "0.33.1",
 		"grunt-banana-checker": "0.13.0"
 	}
 }
