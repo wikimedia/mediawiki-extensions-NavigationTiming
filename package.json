@@ -9,8 +9,5 @@
 	"devDependencies": {
 		"eslint-config-wikimedia": "0.32.6",
 		"grunt-banana-checker": "0.13.0"
-	},
-	"eslintIgnore": [
-		"vendor/**"
-	]
+	}
 }

@@ -1,4 +1,4 @@
-/* eslint-env qunit */
+/* global QUnit */
 ( function () {
 	'use strict';
 
